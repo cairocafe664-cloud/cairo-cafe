@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAIRO LOUNGE | Digital Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: { DEFAULT: '#FAF5EB', dark: '#F0E7D5', card: '#FFFDF9' },
+                        espresso: { DEFAULT: '#1E1813', light: '#3A2F26', muted: '#6E6256' },
+                        gold: { DEFAULT: '#B8893A', light: '#D4AC63', dark: '#936B27' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arabic: ['Cairo', 'sans-serif'],
+                        serif: ['Cormorant Garamond', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        html[dir="rtl"] body { font-family: 'Cairo', sans-serif; }
+        html[dir="ltr"] body { font-family: 'Inter', sans-serif; }
+        .item-card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+        .item-card:active { transform: scale(0.99); }
+        @keyframes shakeField {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake { animation: shakeField 0.35s ease-in-out; }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-qr-area, #printable-qr-area * { visibility: visible; }
+            #printable-qr-area {
+                position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+                width: 340px; border: 2px solid #B8893A; padding: 24px;
+                background: #FAF5EB !important; border-radius: 20px; text-align: center; box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-cream text-espresso antialiased selection:bg-gold selection:text-white pb-28">
+
+    <header class="sticky top-0 z-40 bg-espresso text-cream shadow-md border-b border-gold/30">
+        <div class="max-w-3xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Language Switcher">
+                <button onclick="setLanguage('ar')" id="lang-ar" class="lang-btn px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 whitespace-nowrap"><span>🇪🇬</span><span>العربية</span></button>
+                <button onclick="setLanguage('en')" id="lang-en" class="lang-btn px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 whitespace-nowrap"><span>🇬🇧</span><span>EN</span></button>
+                <button onclick="setLanguage('ru')" id="lang-ru" class="lang-btn px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 whitespace-nowrap"><span>🇷🇺</span><span>RU</span></button>
+                <button onclick="setLanguage('it')" id="lang-it" class="lang-btn px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center gap-1 whitespace-nowrap"><span>🇮🇹</span><span>IT</span></button>
+            </div>
+            <button onclick="openQRModal()" class="flex items-center gap-1.5 bg-gold hover:bg-gold-light text-espresso font-bold px-3 py-1.5 rounded-full text-xs sm:text-sm shadow transition-all shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                <span id="ui-qr-btn">QR Code</span>
+            </button>
+        </div>
+    </header>
+
+    <section class="relative bg-gradient-to-b from-cream-dark/70 to-cream pt-6 pb-4 px-4 text-center border-b border-gold/20">
+        <div class="max-w-2xl mx-auto flex flex-col items-center">
+            <div class="flex items-center justify-center gap-1 sm:gap-2 text-espresso select-none" dir="ltr">
+                <span class="font-serif text-4xl sm:text-5xl font-bold tracking-widest">CA</span>
+                <svg class="w-8 h-14 sm:w-10 sm:h-16 text-espresso -mt-2" viewBox="0 0 60 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="28.5" y="4" width="3" height="18" rx="1.5" fill="currentColor"/>
+                    <path d="M22 30C22 24.5 25.5 21 30 21C34.5 21 38 24.5 38 30H22Z" fill="currentColor"/>
+                    <rect x="18" y="30" width="24" height="4.5" rx="2" fill="currentColor"/>
+                    <rect x="20" y="35.5" width="20" height="3" rx="1.5" fill="#B8893A"/>
+                    <path d="M22 39H38L41 108H19L22 39Z" stroke="currentColor" stroke-width="3" fill="none"/>
+                    <line x1="22" y1="45" x2="38" y2="60" stroke="currentColor" stroke-width="2"/>
+                    <line x1="38" y1="45" x2="22" y2="60" stroke="currentColor" stroke-width="2"/>
+                    <line x1="21.5" y1="60" x2="38.5" y2="76" stroke="currentColor" stroke-width="2"/>
+                    <line x1="38.5" y1="60" x2="21.5" y2="76" stroke="currentColor" stroke-width="2"/>
+                    <line x1="20.5" y1="76" x2="39.5" y2="92" stroke="currentColor" stroke-width="2"/>
+                    <line x1="39.5" y1="76" x2="20.5" y2="92" stroke="currentColor" stroke-width="2"/>
+                    <line x1="19.5" y1="92" x2="40.5" y2="108" stroke="currentColor" stroke-width="2"/>
+                    <line x1="40.5" y1="92" x2="19.5" y2="108" stroke="currentColor" stroke-width="2"/>
+                    <rect x="14" y="108" width="32" height="5" rx="2" fill="currentColor"/>
+                </svg>
+                <span class="font-serif text-4xl sm:text-5xl font-bold tracking-widest">RO</span>
+            </div>
+            <div class="font-serif text-lg sm:text-xl tracking-[0.45em] text-espresso font-semibold mt-0.5 pl-2" dir="ltr">LOUNGE</div>
+            <p class="text-[11px] sm:text-xs uppercase tracking-[0.25em] text-gold-dark font-bold mt-2" dir="ltr">CAFE • RESTAURANT • SHISHA</p>
+            <p id="ui-tagline" class="text-sm sm:text-base text-espresso-muted mt-1.5 font-medium">مذاق القاهرة الأصيل</p>
+        </div>
+    </section>
+
+    <div class="sticky top-[49px] z-30 bg-cream/95 backdrop-blur-md border-b border-gold/25 shadow-sm">
+        <div class="max-w-3xl mx-auto px-3 pt-2.5 pb-2 space-y-2.5">
+            <div class="relative">
+                <div class="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none text-espresso-muted">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+                <input type="text" id="search-input" oninput="handleSearch(this.value)" class="w-full bg-cream-card border border-gold/35 text-espresso text-sm rounded-xl ps-10 pe-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent placeholder:text-espresso-muted/70 shadow-inner" placeholder="ابحث عن مشروب، عصير، وافل...">
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 end-0 flex items-center pe-3 text-espresso-muted hover:text-espresso"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <nav id="category-nav" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="Menu Categories"></nav>
+        </div>
+    </div>
+
+    <main id="menu-container" class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-8"></main>
+
+    <div id="empty-state" class="hidden max-w-md mx-auto text-center py-16 px-4">
+        <div class="w-16 h-16 bg-cream-dark rounded-full flex items-center justify-center mx-auto mb-3 text-gold"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+        <h3 id="ui-no-results-title" class="text-lg font-bold text-espresso">لا توجد نتائج مطابقة</h3>
+        <p id="ui-no-results-sub" class="text-sm text-espresso-muted mt-1">جرب البحث بكلمة أخرى أو تصفح الأقسام.</p>
+    </div>
+
+    <footer class="max-w-3xl mx-auto px-4 pt-10 pb-8 text-center border-t border-gold/25 mt-12">
+        <p id="ui-footer-thanks" class="font-serif text-xl sm:text-2xl font-bold text-espresso">شكراً لاختياركم كايرو لاونج</p>
+        <p id="ui-footer-welcome" class="text-sm text-espresso-muted mt-1">نتطلع للترحيب بكم مرة أخرى</p>
+        <div class="mt-4 inline-block px-4 py-1 rounded-full bg-espresso text-gold text-xs font-bold tracking-widest" dir="ltr">CAIROLOUNGE.EG</div>
+    </footer>
+
+    <div id="order-bar" class="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:start-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-40 transition-all duration-300 transform translate-y-28 opacity-0 pointer-events-none">
+        <button onclick="openOrderDrawer()" class="w-full bg-espresso text-cream hover:bg-espresso-light rounded-2xl p-3.5 shadow-2xl border border-gold/50 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span id="order-count-badge" class="bg-gold text-espresso font-extrabold text-sm w-7 h-7 rounded-full flex items-center justify-center shadow">0</span>
+                <div class="text-start">
+                    <div id="ui-my-order-label" class="text-sm font-bold leading-tight">قائمة اختياراتي</div>
+                    <div id="ui-my-order-hint" class="text-[11px] text-cream/70">اضغط لإدخال رقم الطاولة وإرسال الطلب</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="order-total-display" class="text-base sm:text-lg font-extrabold text-gold">0 ج.م</span>
+                <svg class="w-5 h-5 text-gold rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </div>
+        </button>
+    </div>
+
+    <div id="order-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-cream w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-gold/40 max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 bg-espresso text-cream flex items-center justify-between border-b border-gold/30">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    <h3 id="ui-drawer-title" class="font-bold text-lg">قائمة اختياراتي</h3>
+                </div>
+                <button onclick="closeOrderDrawer()" class="p-1.5 rounded-full hover:bg-white/10 text-cream" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="order-items-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+            <div class="p-4 bg-cream-dark/90 border-t border-gold/30 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="sm:col-span-1">
+                        <label for="table-number-input" id="ui-table-label" class="block text-xs font-bold text-espresso mb-1">رقم الطاولة <span class="text-red-600">*</span></label>
+                        <input type="text" id="table-number-input" inputmode="numeric" oninput="clearTableError()" placeholder="مثال: 5" class="w-full bg-cream-card border border-gold/40 text-espresso font-bold text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gold transition-all">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="order-notes-input" id="ui-notes-label" class="block text-xs font-bold text-espresso mb-1">ملاحظات إضافية (اختياري)</label>
+                        <input type="text" id="order-notes-input" placeholder="مثال: سكر زيادة، بدون ثلج..." class="w-full bg-cream-card border border-gold/40 text-espresso text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-gold transition-all">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-lg font-extrabold text-espresso pt-1 border-t border-gold/20">
+                    <span id="ui-total-label">الإجمالي:</span>
+                    <span id="drawer-total-price" class="text-gold-dark text-xl">0 ج.م</span>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="clearOrder()" id="ui-clear-order-btn" class="px-3.5 py-3 rounded-xl border border-red-400 text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition shrink-0">مسح الكل</button>
+                    <button onclick="sendOrderViaWhatsApp()" id="ui-whatsapp-btn" class="flex-1 bg-[#25D366] hover:bg-[#1EBE5D] active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 transition-all">
+                        <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/></svg>
+                        <span id="ui-whatsapp-btn-text">إرسال الطلب عبر واتساب</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-cream w-full max-w-sm rounded-3xl shadow-2xl border-2 border-gold overflow-hidden">
+            <div class="px-4 py-3 bg-espresso text-cream flex items-center justify-between no-print">
+                <span id="ui-qr-modal-header" class="font-bold text-sm">رمز QR الخاص بالمنيو</span>
+                <button onclick="closeQRModal()" class="p-1 rounded-full hover:bg-white/10" aria-label="Close"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div id="printable-qr-area" class="p-6 text-center bg-cream flex flex-col items-center">
+                <div class="font-serif text-2xl font-bold tracking-widest text-espresso" dir="ltr">CAIRO LOUNGE</div>
+                <div class="text-[10px] tracking-[0.25em] text-gold-dark font-bold uppercase mb-4" dir="ltr">CAFE • RESTAURANT • SHISHA</div>
+                <div class="p-3 bg-white rounded-2xl shadow-md border border-gold/40 inline-block"><div id="qrcode-container"></div></div>
+                <p id="ui-scan-instruction" class="text-sm font-bold text-espresso mt-4">امسح الرمز لتصفح المنيو بـ 4 لغات</p>
+                <p class="text-xs text-espresso-muted mt-1" dir="ltr">العربية • English • Русский • Italiano</p>
+                <div class="mt-3 text-[11px] font-bold text-gold-dark tracking-widest" dir="ltr">CAIROLOUNGE.EG</div>
+            </div>
+            <div class="px-5 pb-5 pt-1 flex flex-col gap-2 no-print">
+                <button onclick="downloadQRPng()" class="w-full bg-gold hover:bg-gold-light text-espresso font-bold py-2.5 px-4 rounded-xl text-sm shadow flex items-center justify-center gap-2 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg><span id="ui-download-qr">تحميل صورة QR (PNG)</span></button>
+                <button onclick="window.print()" class="w-full bg-espresso hover:bg-espresso-light text-cream font-bold py-2.5 px-4 rounded-xl text-sm shadow flex items-center justify-center gap-2 transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg><span id="ui-print-tent">طباعة بطاقة الطاولة</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-msg" class="fixed top-16 start-1/2 -translate-x-1/2 z-50 bg-espresso text-gold border border-gold/40 px-4 py-2 rounded-full text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 text-center max-w-[90vw]"></div>
+
+    <script>
+        const WHATSAPP_PHONE = '201025280342';
+        const uiTranslations = {
+            ar: { dir: 'rtl', currency: 'ج.م', qrBtn: 'رمز QR', tagline: 'مذاق القاهرة الأصيل', searchPlaceholder: 'ابحث عن مشروب، عصير، وافل...', allCategories: 'الكل', noResultsTitle: 'لا توجد نتائج مطابقة', noResultsSub: 'جرب البحث بكلمة أخرى أو اختر قسماً آخر.', footerThanks: 'شكراً لاختياركم كايرو لاونج', footerWelcome: 'نتطلع للترحيب بكم مرة أخرى', myOrderLabel: 'قائمة اختياراتي', myOrderHint: 'اضغط لإدخال رقم الطاولة وإرسال الطلب', drawerTitle: 'قائمة اختياراتي', tableLabel: 'رقم الطاولة', tablePlaceholder: 'مثال: 5', notesLabel: 'ملاحظات إضافية (اختياري)', notesPlaceholder: 'مثال: سكر زيادة، بدون ثلج...', tableRequiredWarning: 'من فضلك أدخل رقم الطاولة أولاً!', totalLabel: 'الإجمالي:', clearOrderBtn: 'مسح الكل', whatsappBtnText: 'إرسال الطلب عبر واتساب', qrModalHeader: 'رمز QR المنيو الرقمي', scanInstruction: 'امسح الرمز لتصفح المنيو بـ 4 لغات', downloadQr: 'تحميل صورة QR (PNG)', printTent: 'طباعة ستاند الطاولة', addedToast: 'تمت الإضافة إلى قائمتك', qrDownloaded: 'تم تحميل صورة QR بنجاح' },
+            en: { dir: 'ltr', currency: 'EGP', qrBtn: 'QR Code', tagline: 'A Taste of Cairo', searchPlaceholder: 'Search drinks, juices, waffles...', allCategories: 'All', noResultsTitle: 'No matching items found', noResultsSub: 'Try another keyword or browse categories.', footerThanks: 'Thank You for Choosing Cairo Lounge', footerWelcome: 'We look forward to welcoming you again.', myOrderLabel: 'My Selection', myOrderHint: 'Tap to enter table number & send order', drawerTitle: 'My Table Order', tableLabel: 'Table Number', tablePlaceholder: 'e.g. 5', notesLabel: 'Order Notes (Optional)', notesPlaceholder: 'e.g. Extra sugar, no ice...', tableRequiredWarning: 'Please enter your Table Number first!', totalLabel: 'Total:', clearOrderBtn: 'Clear All', whatsappBtnText: 'Send Order via WhatsApp', qrModalHeader: 'Digital Menu QR Code', scanInstruction: 'Scan to open menu in 4 languages', downloadQr: 'Download QR PNG', printTent: 'Print Table Tent', addedToast: 'Added to your selection', qrDownloaded: 'QR Code PNG downloaded' },
+            ru: { dir: 'ltr', currency: 'EGP', qrBtn: 'QR-код', tagline: 'Вкус Каира', searchPlaceholder: 'Поиск напитков, соков, вафель...', allCategories: 'Все', noResultsTitle: 'Ничего не найдено', noResultsSub: 'Попробуйте другой запрос или выберите категорию.', footerThanks: 'Спасибо, что выбрали Cairo Lounge', footerWelcome: 'Будем рады видеть вас снова.', myOrderLabel: 'Мой выбор', myOrderHint: 'Нажмите, чтобы указать столик и отправить заказ', drawerTitle: 'Мой заказ', tableLabel: 'Номер столика', tablePlaceholder: 'Напр.: 5', notesLabel: 'Пожелания к заказу (необязательно)', notesPlaceholder: 'Напр.: без льда, больше сахара...', tableRequiredWarning: 'Пожалуйста, укажите номер столика!', totalLabel: 'Итого:', clearOrderBtn: 'Очистить', whatsappBtnText: 'Отправить заказ в WhatsApp', qrModalHeader: 'QR-код цифрового меню', scanInstruction: 'Сканируйте для открытия меню на 4 языках', downloadQr: 'Скачать QR (PNG)', printTent: 'Печать тейбл-тента', addedToast: 'Добавлено в ваш список', qrDownloaded: 'QR-код сохранен' },
+            it: { dir: 'ltr', currency: 'EGP', qrBtn: 'Codice QR', tagline: 'Un Sapore del Cairo', searchPlaceholder: 'Cerca bevande, succhi, waffle...', allCategories: 'Tutto', noResultsTitle: 'Nessun risultato trovato', noResultsSub: 'Prova un\'altra parola chiave o sfoglia le categorie.', footerThanks: 'Grazie per aver scelto Cairo Lounge', footerWelcome: 'Non vediamo l\'ora di accogliervi nuovamente.', myOrderLabel: 'La Mia Selezione', myOrderHint: 'Tocca per inserire il tavolo e inviare l\'ordine', drawerTitle: 'Il Mio Ordine', tableLabel: 'Numero Tavolo', tablePlaceholder: 'Es. 5', notesLabel: 'Note Ordine (Opzionale)', notesPlaceholder: 'Es. Senza ghiaccio, poco zucchero...', tableRequiredWarning: 'Inserisci prima il Numero del Tavolo!', totalLabel: 'Totale:', clearOrderBtn: 'Cancella Tutto', whatsappBtnText: 'Invia Ordine su WhatsApp', qrModalHeader: 'Codice QR Menu Digitale', scanInstruction: 'Scansiona per il menu in 4 lingue', downloadQr: 'Scarica QR (PNG)', printTent: 'Stampa Segnatavolo', addedToast: 'Aggiunto alla selezione', qrDownloaded: 'Immagine QR scaricata' }
+        };
+
+        const menuData = [
+            { id: 'hot-drinks', icon: '☕', title: { ar: 'المشروبات الساخنة', en: 'HOT DRINKS', ru: 'ГОРЯЧИЕ НАПИТКИ', it: 'BEVANDE CALDE' }, items: [
+                { id: 'hd-1', price: 30, name: { ar: 'شاي أسود', en: 'Tea', ru: 'Чёрный чай', it: 'Tè Nero' } },
+                { id: 'hd-2', price: 40, name: { ar: 'شاي ينسون', en: 'Anise Tea', ru: 'Анисовый чай', it: 'Tisana all\'Anice' } },
+                { id: 'hd-3', price: 40, name: { ar: 'قرفة', en: 'Cinnamon', ru: 'Корица', it: 'Infuso alla Cannella' } },
+                { id: 'hd-4', price: 40, name: { ar: 'شاي أخضر', en: 'Green Tea', ru: 'Зелёный чай', it: 'Tè Verde' } },
+                { id: 'hd-5', price: 40, name: { ar: 'شاي أعشاب', en: 'Herbal Tea', ru: 'Травяной чай', it: 'Tisana alle Erbe' } },
+                { id: 'hd-6', price: 50, name: { ar: 'كركديه ساخن', en: 'Hibiscus Tea', ru: 'Каркаде', it: 'Infuso di Ibisco (Karkadè)' } },
+                { id: 'hd-7', price: 50, name: { ar: 'قهوة تركي', en: 'Turkish Coffee', ru: 'Кофе по-турецки', it: 'Caffè Turco' } },
+                { id: 'hd-8', price: 60, name: { ar: 'إسبريسو', en: 'Espresso', ru: 'Эспрессо', it: 'Caffè Espresso' } },
+                { id: 'hd-9', price: 80, name: { ar: 'قهوة فرنساوي', en: 'French Coffee', ru: 'Французский кофе', it: 'Caffè alla Francese' } },
+                { id: 'hd-10', price: 80, name: { ar: 'قهوة بندق', en: 'Hazelnut Coffee', ru: 'Ореховый кофе', it: 'Caffè alla Nocciola' } },
+                { id: 'hd-11', price: 80, name: { ar: 'قهوة شوكولاتة', en: 'Chocolate Coffee', ru: 'Шоколадный кофе', it: 'Caffè al Cioccolato' } },
+                { id: 'hd-12', price: 80, name: { ar: 'نسكافيه بلاك', en: 'Nescafé Black', ru: 'Чёрный Нескафе', it: 'Nescafé Nero' } },
+                { id: 'hd-13', price: 80, name: { ar: 'سحلب سادة', en: 'Sahlab', ru: 'Сахлаб', it: 'Sahlab Classico' } },
+                { id: 'hd-14', price: 80, name: { ar: 'حليب ساخن', en: 'Hot Milk', ru: 'Горячее молоко', it: 'Latte Caldo' } },
+                { id: 'hd-15', price: 100, name: { ar: 'أمريكانو', en: 'Americano', ru: 'Американо', it: 'Caffè Americano' } },
+                { id: 'hd-16', price: 100, name: { ar: 'دبل إسبريسو', en: 'Double Espresso', ru: 'Двойной эспрессо', it: 'Doppio Espresso' } },
+                { id: 'hd-17', price: 100, name: { ar: 'نسكافيه بالحليب', en: 'Nescafé with Milk', ru: 'Нескафе с молоком', it: 'Nescafé con Latte' } },
+                { id: 'hd-18', price: 100, name: { ar: 'قرفة بالحليب', en: 'Cinnamon Milk', ru: 'Молоко с корицей', it: 'Latte e Cannella' } },
+                { id: 'hd-19', price: 120, name: { ar: 'هوت سيدر (تفاح ساخن)', en: 'Hot Cider', ru: 'Горячий сидр', it: 'Sidro di Mele Caldo' } },
+                { id: 'hd-20', price: 120, name: { ar: 'سحلب بالمكسرات', en: 'Sahlab with Nuts', ru: 'Сахлаб с орехами', it: 'Sahlab con Frutta Secca' } },
+                { id: 'hd-21', price: 120, name: { ar: 'ماكياتو', en: 'Macchiato', ru: 'Макиато', it: 'Caffè Macchiato' } },
+                { id: 'hd-22', price: 140, name: { ar: 'حليب بالمكسرات', en: 'Milk with Nuts', ru: 'Молоко с орехами', it: 'Latte con Frutta Secca' } },
+                { id: 'hd-23', price: 150, name: { ar: 'لاتيه', en: 'Latte', ru: 'Латте', it: 'Caffè Latte' } },
+                { id: 'hd-24', price: 150, name: { ar: 'كابتشينو', en: 'Cappuccino', ru: 'Капучино', it: 'Cappuccino' } },
+                { id: 'hd-25', price: 150, name: { ar: 'موكا', en: 'Mocha', ru: 'Мокка', it: 'Caffè Mocha' } },
+                { id: 'hd-26', price: 180, name: { ar: 'سحلب بالفواكه', en: 'Sahlab with Fruit', ru: 'Сахлаб с фруктами', it: 'Sahlab con Frutta Fresca' } }
+            ]},
+            { id: 'frappes', icon: '🥤', title: { ar: 'فرابيه', en: 'FRAPPÉS', ru: 'ФРАППЕ', it: 'FRAPPÈ' }, items: [
+                { id: 'fr-1', price: 180, name: { ar: 'كوفي فرابيه', en: 'Coffee Frappé', ru: 'Кофейный фраппе', it: 'Frappè al Caffè' } },
+                { id: 'fr-2', price: 190, name: { ar: 'موكا فرابيه', en: 'Mocha Frappé', ru: 'Мокка фраппе', it: 'Frappè Mocha' } },
+                { id: 'fr-3', price: 200, name: { ar: 'وايت موكا فرابيه', en: 'White Mocha Frappé', ru: 'Белый мокка фраппе', it: 'Frappè Mocha Bianco' } },
+                { id: 'fr-4', price: 200, name: { ar: 'فرابيه فستق', en: 'Pistachio Frappé', ru: 'Фисташковый фраппе', it: 'Frappè al Pistacchio' } },
+                { id: 'fr-5', price: 200, name: { ar: 'ماتشا فرابيه فانيليا', en: 'Vanilla Matcha Frappé', ru: 'Матча фраппе с ванилью', it: 'Frappè Matcha e Vaniglia' } },
+                { id: 'fr-6', price: 200, name: { ar: 'سبانيش كوفي فرابيه', en: 'Spanish Coffee Frappé', ru: 'Испанский кофейный фраппе', it: 'Frappè Caffè Spagnolo' } },
+                { id: 'fr-7', price: 250, name: { ar: 'ماتشا فرابيه باشن فروت', en: 'Passion Fruit Matcha Frappé', ru: 'Матча фраппе с маракуйей', it: 'Frappè Matcha e Frutto della Passione' } },
+                { id: 'fr-8', price: 250, name: { ar: 'ماتشا فرابيه فراولة', en: 'Strawberry Matcha Frappé', ru: 'Матча фраппе с клубникой', it: 'Frappè Matcha e Fragola' } },
+                { id: 'fr-9', price: 260, name: { ar: 'ماتشا فرابيه فستق', en: 'Pistachio Matcha Frappé', ru: 'Матча фраппе с фисташкой', it: 'Frappè Matcha e Pistacchio' } }
+            ]},
+            { id: 'iced-coffee', icon: '🧊', title: { ar: 'قهوة مثلجة', en: 'ICED COFFEE', ru: 'ХОЛОДНЫЙ КОФЕ', it: 'CAFFÈ FREDDO' }, items: [
+                { id: 'ic-1', price: 180, name: { ar: 'آيس كوفي', en: 'Iced Coffee', ru: 'Холодный кофе', it: 'Caffè Freddo' } },
+                { id: 'ic-2', price: 200, name: { ar: 'آيس أمريكانو', en: 'Iced Americano', ru: 'Холодный американо', it: 'Americano Freddo' } },
+                { id: 'ic-3', price: 200, name: { ar: 'آيس لاتيه', en: 'Iced Latte', ru: 'Холодный латте', it: 'Latte Freddo' } },
+                { id: 'ic-4', price: 200, name: { ar: 'آيس موكا', en: 'Iced Mocha', ru: 'Холодный мокка', it: 'Mocha Freddo' } },
+                { id: 'ic-5', price: 200, name: { ar: 'آيس سبانيش لاتيه', en: 'Iced Spanish Latte', ru: 'Холодный испанский латте', it: 'Latte Spagnolo Freddo' } },
+                { id: 'ic-6', price: 200, name: { ar: 'آيس فستق لاتيه', en: 'Iced Pistachio Latte', ru: 'Холодный фисташковый латте', it: 'Latte Freddo al Pistacchio' } },
+                { id: 'ic-7', price: 200, name: { ar: 'آيس لاتيه بالقرفة', en: 'Iced Cinnamon Latte', ru: 'Холодный латте с корицей', it: 'Latte Freddo alla Cannella' } }
+            ]},
+            { id: 'iced-tea', icon: '🍑', title: { ar: 'شاي مثلج', en: 'ICED TEA', ru: 'ХОЛОДНЫЙ ЧАЙ', it: 'TÈ FREDDO' }, items: [
+                { id: 'it-1', price: 150, name: { ar: 'آيس تي خوخ', en: 'Peach Iced Tea', ru: 'Холодный чай с персиком', it: 'Tè Freddo alla Pesca' } },
+                { id: 'it-2', price: 150, name: { ar: 'آيس تي باشن فروت', en: 'Passion Fruit Iced Tea', ru: 'Холодный чай с маракуйей', it: 'Tè Freddo al Frutto della Passione' } },
+                { id: 'it-3', price: 150, name: { ar: 'آيس تي هاواي', en: 'Hawaiian Iced Tea', ru: 'Гавайский холодный чай', it: 'Tè Freddo Hawaiano' } }
+            ]},
+            { id: 'juices', icon: '🍊', title: { ar: 'عصائر طازجة', en: 'JUICES', ru: 'СОКИ', it: 'SUCCHI FRESCHI' }, items: [
+                { id: 'ju-1', price: 150, name: { ar: 'عصير بلح (تمر)', en: 'Date', ru: 'Финики', it: 'Succo di Datteri' } },
+                { id: 'ju-2', price: 150, name: { ar: 'عصير ليمون', en: 'Lemon', ru: 'Лимон', it: 'Succo di Limone' } },
+                { id: 'ju-3', price: 150, name: { ar: 'عصير عنب', en: 'Grape', ru: 'Виноград', it: 'Succo d\'Uva' } },
+                { id: 'ju-4', price: 150, name: { ar: 'عصير كنتالوب', en: 'Cantaloupe', ru: 'Дыня', it: 'Succo di Melone' } },
+                { id: 'ju-5', price: 160, name: { ar: 'عصير برتقال', en: 'Orange', ru: 'Апельсин', it: 'Spremuta d\'Arancia' } },
+                { id: 'ju-6', price: 160, name: { ar: 'زبادي خلاط', en: 'Blended Yogurt', ru: 'Йогуртовый напиток', it: 'Frullato allo Yogurt' } },
+                { id: 'ju-7', price: 170, name: { ar: 'عصير بطيخ', en: 'Watermelon', ru: 'Арбуз', it: 'Succo di Anguria' } },
+                { id: 'ju-8', price: 170, name: { ar: 'عصير ليمون بالنعناع', en: 'Lemon & Mint', ru: 'Лимон и мята', it: 'Limone e Menta' } },
+                { id: 'ju-9', price: 170, name: { ar: 'عصير رمان', en: 'Pomegranate', ru: 'Гранат', it: 'Succo di Melograno' } },
+                { id: 'ju-10', price: 170, name: { ar: 'عصير فراولة', en: 'Strawberry', ru: 'Клубника', it: 'Succo di Fragola' } },
+                { id: 'ju-11', price: 170, name: { ar: 'عصير جوافة', en: 'Guava', ru: 'Гуава', it: 'Succo di Guava' } },
+                { id: 'ju-12', price: 170, name: { ar: 'عصير كيوي', en: 'Kiwi', ru: 'Киви', it: 'Succo di Kiwi' } },
+                { id: 'ju-13', price: 180, name: { ar: 'عصير برتقال بالجزر', en: 'Orange & Carrot', ru: 'Апельсин и морковь', it: 'Arancia e Carota' } },
+                { id: 'ju-14', price: 180, name: { ar: 'عصير جريب فروت', en: 'Grapefruit', ru: 'Грейпфрут', it: 'Spremuta di Pompelmo' } },
+                { id: 'ju-15', price: 200, name: { ar: 'زبادي بالفواكه', en: 'Fruit Yogurt', ru: 'Фруктовый йогурт', it: 'Yogurt alla Frutta' } },
+                { id: 'ju-16', price: 200, name: { ar: 'عصير مانجو', en: 'Mango', ru: 'Манго', it: 'Succo di Mango' } },
+                { id: 'ju-17', price: 200, name: { ar: 'عصير فراولة بالحليب', en: 'Strawberry & Milk', ru: 'Клубника с молоком', it: 'Fragola e Latte' } },
+                { id: 'ju-18', price: 200, name: { ar: 'عصير جوافة بالحليب', en: 'Guava & Milk', ru: 'Гуава с молоком', it: 'Guava e Latte' } },
+                { id: 'ju-19', price: 250, name: { ar: 'عصير مانجو وكيوي', en: 'Mango & Kiwi', ru: 'Манго и киви', it: 'Mango e Kiwi' } },
+                { id: 'ju-20', price: 280, name: { ar: 'عصير أفوكادو', en: 'Avocado', ru: 'Авокадо', it: 'Frullato di Avocado' } },
+                { id: 'ju-21', price: 300, name: { ar: 'عصير أفوكادو بالمكسرات', en: 'Avocado & Nuts', ru: 'Авокадо с орехами', it: 'Avocado e Frutta Secca' } },
+                { id: 'ju-22', price: 300, name: { ar: 'عصير أفوكادو وكيوي', en: 'Avocado & Kiwi', ru: 'Авокадо и киви', it: 'Avocado e Kiwi' } }
+            ]},
+            { id: 'smoothies', icon: '🍓', title: { ar: 'سموزي', en: 'SMOOTHIES', ru: 'СМУЗИ', it: 'SMOOTHIES' }, items: [
+                { id: 'sm-1', price: 250, name: { ar: 'سموزي أناناس', en: 'Pineapple', ru: 'Ананас', it: 'Smoothie all\'Ananas' } },
+                { id: 'sm-2', price: 250, name: { ar: 'سموزي فراولة', en: 'Strawberry', ru: 'Клубника', it: 'Smoothie alla Fragola' } },
+                { id: 'sm-3', price: 250, name: { ar: 'سموزي بطيخ', en: 'Watermelon', ru: 'Арбуз', it: 'Smoothie all\'Anguria' } },
+                { id: 'sm-4', price: 250, name: { ar: 'سموزي خوخ', en: 'Peach', ru: 'Персик', it: 'Smoothie alla Pesca' } },
+                { id: 'sm-5', price: 250, name: { ar: 'سموزي ليمون', en: 'Lemon', ru: 'Лимон', it: 'Smoothie al Limone' } },
+                { id: 'sm-6', price: 250, name: { ar: 'سموزي ليمون نعناع', en: 'Lemon & Mint', ru: 'Лимон и мята', it: 'Smoothie Limone e Menta' } },
+                { id: 'sm-7', price: 250, name: { ar: 'سموزي مانجو', en: 'Mango', ru: 'Манго', it: 'Smoothie al Mango' } },
+                { id: 'sm-8', price: 250, name: { ar: 'سموزي كيوي', en: 'Kiwi', ru: 'Киви', it: 'Smoothie al Kiwi' } },
+                { id: 'sm-9', price: 250, name: { ar: 'سموزي برتقال', en: 'Orange', ru: 'Апельсин', it: 'Smoothie all\'Arancia' } },
+                { id: 'sm-10', price: 250, name: { ar: 'سموزي توت أزرق', en: 'Blueberry', ru: 'Черника', it: 'Smoothie ai Mirtilli' } },
+                { id: 'sm-11', price: 250, name: { ar: 'سموزي توت أحمر', en: 'Raspberry', ru: 'Малина', it: 'Smoothie ai Lamponi' } },
+                { id: 'sm-12', price: 250, name: { ar: 'سموزي جوافة', en: 'Guava', ru: 'Гуава', it: 'Smoothie alla Guava' } }
+            ]},
+            { id: 'milkshakes', icon: '🥛', title: { ar: 'ميلك شيك', en: 'MILKSHAKES', ru: 'МОЛОЧНЫЕ КОКТЕЙЛИ', it: 'MILKSHAKE' }, items: [
+                { id: 'ms-1', price: 190, name: { ar: 'ميلك شيك فانيليا', en: 'Vanilla', ru: 'Ваниль', it: 'Milkshake alla Vaniglia' } },
+                { id: 'ms-2', price: 200, name: { ar: 'ميلك شيك مانجو', en: 'Mango', ru: 'Манго', it: 'Milkshake al Mango' } },
+                { id: 'ms-3', price: 200, name: { ar: 'ميلك شيك كراميل', en: 'Caramel', ru: 'Карамель', it: 'Milkshake al Caramello' } },
+                { id: 'ms-4', price: 200, name: { ar: 'ميلك شيك موز', en: 'Banana', ru: 'Банан', it: 'Milkshake alla Banana' } },
+                { id: 'ms-5', price: 220, name: { ar: 'ميلك شيك فراولة', en: 'Strawberry', ru: 'Клубника', it: 'Milkshake alla Fragola' } },
+                { id: 'ms-6', price: 220, name: { ar: 'ميلك شيك فستق', en: 'Pistachio', ru: 'Фисташка', it: 'Milkshake al Pistacchio' } },
+                { id: 'ms-7', price: 220, name: { ar: 'ميلك شيك أوريو', en: 'Oreo', ru: 'Орео', it: 'Milkshake Oreo' } }
+            ]},
+            { id: 'mojitos', icon: '🍋', title: { ar: 'موهيتو', en: 'MOJITOS', ru: 'МОХИТО', it: 'MOJITO' }, items: [
+                { id: 'mj-1', price: 200, name: { ar: 'موهيتو كلاسيك', en: 'Classic', ru: 'Классический', it: 'Mojito Classico' } },
+                { id: 'mj-2', price: 200, name: { ar: 'موهيتو خوخ', en: 'Peach', ru: 'Персик', it: 'Mojito alla Pesca' } },
+                { id: 'mj-3', price: 200, name: { ar: 'موهيتو توت أزرق', en: 'Blueberry', ru: 'Черника', it: 'Mojito ai Mirtilli' } },
+                { id: 'mj-4', price: 200, name: { ar: 'موهيتو باشن فروت', en: 'Passion Fruit', ru: 'Маракуйя', it: 'Mojito al Frutto della Passione' } },
+                { id: 'mj-5', price: 200, name: { ar: 'موهيتو فراولة', en: 'Strawberry', ru: 'Клубника', it: 'Mojito alla Fragola' } },
+                { id: 'mj-6', price: 200, name: { ar: 'موهيتو توت أحمر', en: 'Raspberry', ru: 'Малина', it: 'Mojito ai Lamponi' } }
+            ]},
+            { id: 'ice-cream', icon: '🍨', title: { ar: 'آيس كريم', en: 'ICE CREAM', ru: 'МОРОЖЕНОЕ', it: 'GELATO' }, items: [
+                { id: 'icr-1', price: 180, name: { ar: 'آيس كريم فانيليا', en: 'Vanilla Ice Cream', ru: 'Ванильное мороженое', it: 'Gelato alla Vaniglia' } },
+                { id: 'icr-2', price: 180, name: { ar: 'آيس كريم فراولة', en: 'Strawberry Ice Cream', ru: 'Клубничное мороженое', it: 'Gelato alla Fragola' } },
+                { id: 'icr-3', price: 180, name: { ar: 'آيس كريم شوكولاتة', en: 'Chocolate Ice Cream', ru: 'Шоколадное мороженое', it: 'Gelato al Cioccolato' } },
+                { id: 'icr-4', price: 200, name: { ar: 'آيس كريم مكسرات', en: 'Nut Ice Cream', ru: 'Ореховое мороженое', it: 'Gelato alla Nocciola' } }
+            ]},
+            { id: 'fruit-salad', icon: '🍉', title: { ar: 'سلطة فواكه', en: 'FRUIT SALAD', ru: 'ФРУКТОВЫЕ САЛАТЫ', it: 'MACEDONIA DI FRUTTA' }, items: [
+                { id: 'fs-1', price: 250, name: { ar: 'سلطة فواكه', en: 'Fruit Salad', ru: 'Фруктовый салат', it: 'Macedonia di Frutta' } },
+                { id: 'fs-2', price: 300, name: { ar: 'سلطة فواكه بالآيس كريم', en: 'Fruit Salad with Ice Cream', ru: 'Фруктовый салат с мороженым', it: 'Macedonia con Gelato' } },
+                { id: 'fs-3', price: 350, name: { ar: 'سلطة فواكه كبير', en: 'Large Fruit Salad', ru: 'Большой фруктовый салат', it: 'Macedonia Grande' } }
+            ]},
+            { id: 'waffles', icon: '🧇', title: { ar: 'وافل', en: 'WAFFLES', ru: 'ВАФЛИ', it: 'WAFFLE' }, items: [
+                { id: 'wf-1', price: 250, name: { ar: 'وافل نوتيلا', en: 'Nutella Waffle', ru: 'Вафля с Нутеллой', it: 'Waffle alla Nutella' } },
+                { id: 'wf-2', price: 280, name: { ar: 'وافل لوتس', en: 'Lotus Waffle', ru: 'Вафля с Лотусом', it: 'Waffle al Lotus' } },
+                { id: 'wf-3', price: 300, name: { ar: 'وافل فور سيزون', en: 'Four Seasons Waffle', ru: 'Вафля «Четыре сезона»', it: 'Waffle Quattro Stagioni' } },
+                { id: 'wf-4', price: 350, name: { ar: 'وافل فواكه', en: 'Fruit Waffle', ru: 'Вафля с фруктами', it: 'Waffle alla Frutta' } }
+            ]},
+            { id: 'pancakes', icon: '🥞', title: { ar: 'بان كيك', en: 'PANCAKES', ru: 'ПАНКЕЙКИ', it: 'PANCAKE' }, items: [
+                { id: 'pk-1', price: 150, name: { ar: 'بان كيك - ١٠ قطع', en: 'Pancakes - 10 Pieces', ru: 'Панкейки 10 штук', it: 'Pancake - 10 Pezzi' } },
+                { id: 'pk-2', price: 180, name: { ar: 'بان كيك ميكس صوصات', en: 'Pancakes with Mixed Sauces', ru: 'Панкейки с миксом соусов', it: 'Pancake con Salse Miste' } },
+                { id: 'pk-3', price: 200, name: { ar: 'بان كيك صوصات ومكسرات', en: 'Pancakes with Sauces & Nuts', ru: 'Панкейки с соусами и орехами', it: 'Pancake con Salse e Frutta Secca' } }
+            ]},
+            { id: 'extras', icon: '✨', title: { ar: 'إضافات', en: 'EXTRAS', ru: 'ДОБАВКИ', it: 'EXTRA' }, items: [
+                { id: 'ex-1', price: 20, name: { ar: 'كوب ثلج', en: 'Cup of Ice', ru: 'Стакан льда', it: 'Bicchiere di Ghiaccio' } },
+                { id: 'ex-2', price: 30, name: { ar: 'مكسرات', en: 'Nuts', ru: 'Орехи', it: 'Frutta Secca' } },
+                { id: 'ex-3', price: 30, name: { ar: 'سيروب نكهات', en: 'Flavor Syrup', ru: 'Сироп', it: 'Sciroppo Aromatizzato' } },
+                { id: 'ex-4', price: 40, name: { ar: 'حليب مكثف محلى', en: 'Condensed Milk', ru: 'Сгущённое молоко', it: 'Latte Condensato' } },
+                { id: 'ex-5', price: 40, name: { ar: 'توبينج', en: 'Topping', ru: 'Топпинг', it: 'Topping' } },
+                { id: 'ex-6', price: 40, name: { ar: 'بولة آيس كريم', en: 'Ice Cream Scoop', ru: 'Шарик мороженого', it: 'Pallina di Gelato' } },
+                { id: 'ex-7', price: 60, name: { ar: 'حليب لوز', en: 'Almond Milk', ru: 'Миндальное молоко', it: 'Latte di Mandorla' } },
+                { id: 'ex-8', price: 60, name: { ar: 'حليب جوز الهند', en: 'Coconut Milk', ru: 'Кокосовое молоко', it: 'Latte di Cocco' } },
+                { id: 'ex-9', price: 60, name: { ar: 'حليب شوفان', en: 'Oat Milk', ru: 'Овсяное молоко', it: 'Latte d\'Avena' } }
+            ]},
+            { id: 'soft-drinks', icon: '🥫', title: { ar: 'مشروبات غازية ومياه', en: 'SOFT DRINKS', ru: 'ПРОХЛАДИТЕЛЬНЫЕ НАПИТКИ', it: 'BIBITE' }, items: [
+                { id: 'sd-1', price: 20, name: { ar: 'مياه صغيرة', en: 'Small Water', ru: 'Вода - маленькая бутылка', it: 'Acqua Naturale Piccola' } },
+                { id: 'sd-2', price: 30, name: { ar: 'مياه كبيرة', en: 'Large Water', ru: 'Вода - большая бутылка', it: 'Acqua Naturale Grande' } },
+                { id: 'sd-3', price: 50, name: { ar: 'بيبسي', en: 'Pepsi', ru: 'Пепси', it: 'Pepsi' } },
+                { id: 'sd-4', price: 50, name: { ar: 'دايت بيبسي', en: 'Diet Pepsi', ru: 'Диетическая Пепси', it: 'Pepsi Diet' } },
+                { id: 'sd-5', price: 50, name: { ar: 'كولا', en: 'Cola', ru: 'Кола', it: 'Cola' } },
+                { id: 'sd-6', price: 50, name: { ar: 'دايت كولا', en: 'Diet Cola', ru: 'Диетическая кола', it: 'Cola Diet' } },
+                { id: 'sd-7', price: 50, name: { ar: 'سفن أب', en: '7UP', ru: 'Севен Ап', it: '7UP' } },
+                { id: 'sd-8', price: 50, name: { ar: 'دايت سفن أب', en: 'Diet 7UP', ru: 'Диетический Севен Ап', it: '7UP Diet' } },
+                { id: 'sd-9', price: 50, name: { ar: 'ميرندا', en: 'Mirinda', ru: 'Миринда', it: 'Mirinda' } },
+                { id: 'sd-10', price: 60, name: { ar: 'فيروز', en: 'Fayrouz', ru: 'Файруз', it: 'Fayrouz' } },
+                { id: 'sd-11', price: 60, name: { ar: 'بيريل', en: 'Birell', ru: 'Бирелл', it: 'Birell' } },
+                { id: 'sd-12', price: 60, name: { ar: 'شويبس', en: 'Schweppes', ru: 'Швепс', it: 'Schweppes' } },
+                { id: 'sd-13', price: 100, name: { ar: 'مياه فوارة', en: 'Sparkling Water', ru: 'Газированная вода', it: 'Acqua Frizzante' } },
+                { id: 'sd-14', price: 150, name: { ar: 'ريد بول', en: 'Red Bull', ru: 'Ред Булл', it: 'Red Bull' } }
+            ]}
+        ];
+
+        let currentLang = 'ar';
+        let activeCategory = 'all';
+        let searchQuery = '';
+        let cart = {};
+        let qrInstance = null;
+
+        function initApp() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const paramLang = urlParams.get('lang');
+            if (paramLang && uiTranslations[paramLang]) { currentLang = paramLang; }
+            const paramTable = urlParams.get('table');
+            if (paramTable) { document.getElementById('table-number-input').value = paramTable; }
+            setLanguage(currentLang, false);
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const t = uiTranslations[lang];
+            document.documentElement.lang = lang;
+            document.documentElement.dir = t.dir;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('bg-gold', 'text-espresso', 'shadow-sm');
+                btn.classList.add('text-cream/80', 'hover:text-white', 'hover:bg-white/10');
+            });
+            const activeBtn = document.getElementById(`lang-${lang}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-cream/80', 'hover:text-white', 'hover:bg-white/10');
+                activeBtn.classList.add('bg-gold', 'text-espresso', 'shadow-sm');
+            }
+
+            document.getElementById('ui-qr-btn').textContent = t.qrBtn;
+            document.getElementById('ui-tagline').textContent = t.tagline;
+            document.getElementById('search-input').placeholder = t.searchPlaceholder;
+            document.getElementById('ui-no-results-title').textContent = t.noResultsTitle;
+            document.getElementById('ui-no-results-sub').textContent = t.noResultsSub;
+            document.getElementById('ui-footer-thanks').textContent = t.footerThanks;
+            document.getElementById('ui-footer-welcome').textContent = t.footerWelcome;
+            document.getElementById('ui-my-order-label').textContent = t.myOrderLabel;
+            document.getElementById('ui-my-order-hint').textContent = t.myOrderHint;
+            document.getElementById('ui-drawer-title').textContent = t.drawerTitle;
+            document.getElementById('ui-table-label').innerHTML = `${t.tableLabel} <span class="text-red-600">*</span>`;
+            document.getElementById('table-number-input').placeholder = t.tablePlaceholder;
+            document.getElementById('ui-notes-label').textContent = t.notesLabel;
+            document.getElementById('order-notes-input').placeholder = t.notesPlaceholder;
+            document.getElementById('ui-total-label').textContent = t.totalLabel;
+            document.getElementById('ui-clear-order-btn').textContent = t.clearOrderBtn;
+            document.getElementById('ui-whatsapp-btn-text').textContent = t.whatsappBtnText;
+            document.getElementById('ui-qr-modal-header').textContent = t.qrModalHeader;
+            document.getElementById('ui-scan-instruction').textContent = t.scanInstruction;
+            document.getElementById('ui-download-qr').textContent = t.downloadQr;
+            document.getElementById('ui-print-tent').textContent = t.printTent;
+
+            renderCategoryNav();
+            renderMenu();
+            updateOrderUI();
+            if (!document.getElementById('order-modal').classList.contains('hidden')) { renderOrderDrawerItems(); }
+        }
+
+        function renderCategoryNav() {
+            const nav = document.getElementById('category-nav');
+            const t = uiTranslations[currentLang];
+            let html = `<button onclick="selectCategory('all')" class="cat-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all border ${activeCategory === 'all' ? 'bg-espresso text-gold border-espresso shadow-sm' : 'bg-cream-card text-espresso-light border-gold/30 hover:border-gold'}">${t.allCategories}</button>`;
+            menuData.forEach(cat => {
+                const isSelected = activeCategory === cat.id;
+                html += `<button onclick="selectCategory('${cat.id}')" class="cat-pill px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all border flex items-center gap-1.5 ${isSelected ? 'bg-espresso text-gold border-espresso shadow-sm' : 'bg-cream-card text-espresso-light border-gold/30 hover:border-gold'}"><span>${cat.icon}</span><span>${cat.title[currentLang]}</span></button>`;
+            });
+            nav.innerHTML = html;
+        }
+
+        function selectCategory(catId) {
+            activeCategory = catId;
+            renderCategoryNav();
+            renderMenu();
+            const mainEl = document.getElementById('menu-container');
+            const headerOffset = 145;
+            const elementPosition = mainEl.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+            if (window.pageYOffset > offsetPosition) { window.scrollTo({ top: offsetPosition, behavior: 'smooth' }); }
+        }
+
+        function handleSearch(val) {
+            searchQuery = val.trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (searchQuery.length > 0) { clearBtn.classList.remove('hidden'); } else { clearBtn.classList.add('hidden'); }
+            renderMenu();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            const emptyState = document.getElementById('empty-state');
+            const t = uiTranslations[currentLang];
+            let html = '';
+            let totalVisibleItems = 0;
+
+            menuData.forEach(cat => {
+                if (activeCategory !== 'all' && activeCategory !== cat.id && searchQuery === '') { return; }
+                const filteredItems = cat.items.filter(item => {
+                    if (!searchQuery) return true;
+                    return (item.name.ar.toLowerCase().includes(searchQuery) || item.name.en.toLowerCase().includes(searchQuery) || item.name.ru.toLowerCase().includes(searchQuery) || item.name.it.toLowerCase().includes(searchQuery) || cat.title[currentLang].toLowerCase().includes(searchQuery));
+                });
+                if (filteredItems.length === 0) return;
+                totalVisibleItems += filteredItems.length;
+                const secondaryLang = currentLang === 'en' ? 'ar' : 'en';
+
+                html += `<section id="section-${cat.id}" class="scroll-mt-36"><div class="flex items-center justify-between border-b-2 border-gold/40 pb-2 mb-3.5"><div class="flex items-center gap-2"><span class="text-xl sm:text-2xl">${cat.icon}</span><h2 class="text-lg sm:text-xl font-extrabold text-espresso tracking-wide">${cat.title[currentLang]}</h2></div><span class="text-xs font-serif font-semibold text-gold-dark uppercase tracking-wider">${cat.title[secondaryLang]}</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">`;
+
+                filteredItems.forEach(item => {
+                    const qty = cart[item.id] || 0;
+                    html += `<div class="item-card bg-cream-card border ${qty > 0 ? 'border-gold ring-1 ring-gold/40' : 'border-gold/20'} rounded-2xl p-3.5 shadow-xs flex items-center justify-between gap-3"><div class="min-w-0 flex-1"><h3 class="font-bold text-espresso text-sm sm:text-base leading-snug">${item.name[currentLang]}</h3><p class="text-xs text-espresso-muted mt-0.5 truncate" dir="${secondaryLang === 'ar' ? 'rtl' : 'ltr'}">${item.name[secondaryLang]}</p></div><div class="flex items-center gap-2.5 shrink-0"><div class="text-end"><span class="font-extrabold text-espresso text-base sm:text-lg">${item.price}</span><span class="text-[11px] font-bold text-gold-dark ms-0.5">${t.currency}</span></div>`;
+                    if (qty === 0) {
+                        html += `<button onclick="updateQty('${item.id}', 1)" aria-label="Add item" class="w-9 h-9 rounded-xl bg-cream-dark hover:bg-gold text-espresso hover:text-white font-bold flex items-center justify-center transition-colors border border-gold/30"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg></button>`;
+                    } else {
+                        html += `<div class="flex items-center bg-espresso text-cream rounded-xl p-0.5 shadow-sm"><button onclick="updateQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 font-bold text-sm" aria-label="Decrease">−</button><span class="px-2 font-bold text-xs sm:text-sm min-w-[24px] text-center">${qty}</span><button onclick="updateQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 font-bold text-sm text-gold" aria-label="Increase">+</button></div>`;
+                    }
+                    html += `</div></div>`;
+                });
+                html += `</div></section>`;
+            });
+
+            container.innerHTML = html;
+            if (totalVisibleItems === 0) { emptyState.classList.remove('hidden'); container.classList.add('hidden'); }
+            else { emptyState.classList.add('hidden'); container.classList.remove('hidden'); }
+        }
+
+        function findItemById(id) {
+            for (const cat of menuData) {
+                const found = cat.items.find(i => i.id === id);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        function updateQty(itemId, delta) {
+            const current = cart[itemId] || 0;
+            const next = current + delta;
+            if (next <= 0) { delete cart[itemId]; } else { cart[itemId] = next; if (delta > 0 && current === 0) { showToast(uiTranslations[currentLang].addedToast); } }
+            renderMenu();
+            updateOrderUI();
+            if (!document.getElementById('order-modal').classList.contains('hidden')) { renderOrderDrawerItems(); if (Object.keys(cart).length === 0) { closeOrderDrawer(); } }
+        }
+
+        function clearOrder() { cart = {}; renderMenu(); updateOrderUI(); closeOrderDrawer(); }
+
+        function updateOrderUI() {
+            const t = uiTranslations[currentLang];
+            const bar = document.getElementById('order-bar');
+            let totalCount = 0; let totalPrice = 0;
+            for (const [itemId, qty] of Object.entries(cart)) {
+                const item = findItemById(itemId);
+                if (item) { totalCount += qty; totalPrice += item.price * qty; }
+            }
+            document.getElementById('order-count-badge').textContent = totalCount;
+            document.getElementById('order-total-display').textContent = `${totalPrice} ${t.currency}`;
+            document.getElementById('drawer-total-price').textContent = `${totalPrice} ${t.currency}`;
+            if (totalCount > 0) { bar.classList.remove('translate-y-28', 'opacity-0', 'pointer-events-none'); bar.classList.add('translate-y-0', 'opacity-100'); }
+            else { bar.classList.add('translate-y-28', 'opacity-0', 'pointer-events-none'); bar.classList.remove('translate-y-0', 'opacity-100'); }
+        }
+
+        function openOrderDrawer() {
+            if (Object.keys(cart).length === 0) return;
+            renderOrderDrawerItems();
+            document.getElementById('order-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeOrderDrawer() { document.getElementById('order-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+
+        function renderOrderDrawerItems() {
+            const listEl = document.getElementById('order-items-list');
+            const t = uiTranslations[currentLang];
+            let html = '';
+            for (const [itemId, qty] of Object.entries(cart)) {
+                const item = findItemById(itemId);
+                if (!item) continue;
+                html += `<div class="bg-cream-card border border-gold/25 rounded-2xl p-3 flex items-center justify-between gap-3"><div class="min-w-0 flex-1"><div class="font-bold text-espresso text-sm truncate">${item.name[currentLang]}</div><div class="text-xs text-espresso-muted">${item.price} ${t.currency} × ${qty} = <span class="font-bold text-gold-dark">${item.price * qty} ${t.currency}</span></div></div><div class="flex items-center bg-espresso text-cream rounded-xl p-0.5 shrink-0"><button onclick="updateQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 font-bold text-sm">−</button><span class="px-2 font-bold text-xs min-w-[22px] text-center">${qty}</span><button onclick="updateQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/10 font-bold text-sm text-gold">+</button></div></div>`;
+            }
+            listEl.innerHTML = html;
+        }
+
+        function clearTableError() {
+            const tableInput = document.getElementById('table-number-input');
+            tableInput.classList.remove('border-red-500', 'ring-2', 'ring-red-500', 'animate-shake');
+        }
+
+        function sendOrderViaWhatsApp() {
+            const t = uiTranslations[currentLang];
+            const tableInput = document.getElementById('table-number-input');
+            const notesInput = document.getElementById('order-notes-input');
+            const tableNum = tableInput.value.trim();
+            const orderNotes = notesInput.value.trim();
+
+            if (!tableNum) {
+                showToast(t.tableRequiredWarning);
+                tableInput.classList.add('border-red-500', 'ring-2', 'ring-red-500', 'animate-shake');
+                tableInput.focus();
+                setTimeout(() => tableInput.classList.remove('animate-shake'), 400);
+                return;
+            }
+
+            let lines = [];
+            let grandTotal = 0;
+            lines.push(`*CAIRO LOUNGE - طلب جديد*`);
+            lines.push(`*رقم الطاولة:* ${tableNum}`);
+            lines.push(`--------------------------`);
+
+            for (const [itemId, qty] of Object.entries(cart)) {
+                const item = findItemById(itemId);
+                if (!item) continue;
+                const lineTotal = item.price * qty;
+                grandTotal += lineTotal;
+                lines.push(`• ${qty}x ${item.name.ar} (${item.name.en}) — ${lineTotal} EGP`);
+            }
+
+            lines.push(`--------------------------`);
+            lines.push(`*الإجمالي:* ${grandTotal} EGP`);
+            if (orderNotes) { lines.push(`*ملاحظات:* ${orderNotes}`); }
+
+            const messageText = lines.join('\n');
+            const encodedMessage = encodeURIComponent(messageText);
+            const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodedMessage}`;
+            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function openQRModal() {
+            document.getElementById('qr-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            generateQRCode();
+        }
+
+        function closeQRModal() { document.getElementById('qr-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+
+        function generateQRCode() {
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = '';
+            const currentUrl = window.location.href;
+            qrInstance = new QRCode(container, {
+                text: currentUrl, width: 176, height: 176,
+                colorDark: '#1E1813', colorLight: '#FFFFFF',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function downloadQRPng() {
+            const t = uiTranslations[currentLang];
+            const container = document.getElementById('qrcode-container');
+            const canvas = container.querySelector('canvas');
+            const img = container.querySelector('img');
+            let dataUrl = '';
+            if (canvas) { dataUrl = canvas.toDataURL('image/png'); }
+            else if (img && img.src) { dataUrl = img.src; }
+            if (!dataUrl) return;
+
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = 'Cairo-Lounge-Menu-QR.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(t.qrDownloaded);
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0'); }, 2200);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
